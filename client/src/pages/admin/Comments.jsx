@@ -1,124 +1,98 @@
-import React, { useEffect, useState } from "react";
-import CommentsTable from "../../components/admin/CommentsTable";
-import { comments_data } from "../../assets/assets";
+import React, { useCallback, useEffect, useState } from "react";
+import { useOutletContext } from "react-router-dom";
 import toast from "react-hot-toast";
 import axios from "axios";
+import { AdminHeader, FilterTabs, LoadFailed, LoadingRows } from "../../components/admin/AdminParts";
+import CommentsTable from "../../components/admin/CommentsTable";
 import { useAppContext } from "../../context/AppContext";
+import { commentFilters } from "../../utils/adminFilters";
 
 const Comments = () => {
   const { backEndUrl, token } = useAppContext();
+  const { refreshWaiting } = useOutletContext();
   const [comments, setComments] = useState([]);
-  const [filter, setFilter] = useState("Not Approved");
+  const [status, setStatus] = useState("loading"); // loading | ready | failed
+  const [busyId, setBusyId] = useState(null);
+  const [filterName, setFilterName] = useState("Waiting");
 
-  const fetchComments = async () => {
+  const fetchComments = useCallback(async () => {
     try {
-      let myResposne = await axios.get(
-        `${backEndUrl}/api/comment/comments-admin`,
-        {
-          headers: {
-            Authorization: token,
-            "ngrok-skip-browser-warning": "true",
-          },
-        },
-      );
-
-      console.log(myResposne.data);
-      if (myResposne.data.success) {
-        setComments(myResposne.data.comments);
-      } else {
-        toast.error(myResposne.data.message);
-      }
+      const res = await axios.get(`${backEndUrl}/api/comment/comments-admin`, {
+        headers: { Authorization: token, "ngrok-skip-browser-warning": "true" },
+      });
+      if (!res.data.success) throw new Error(res.data.message);
+      setComments(res.data.comments);
+      setStatus("ready");
     } catch (error) {
       toast.error(error.message);
+      setStatus((current) => (current === "ready" ? current : "failed"));
     }
-  };
-
-  const approveComment = async (id) => {
-    try {
-      let myResposne = await axios.post(
-        `${backEndUrl}/api/comment/approve-comment`,
-        {
-          id,
-        },
-        {
-          headers: {
-            Authorization: token,
-            "ngrok-skip-browser-warning": "true",
-          },
-        },
-      );
-      console.log(myResposne.data);
-      if (myResposne.data.success) {
-        toast.success(myResposne.data.message);
-      } else {
-        toast.error(myResposne.data.message);
-      }
-      await fetchComments();
-    } catch (error) {
-      toast.error(error.message);
-    }
-  };
-
-  const deleteComment = async (id) => {
-    try {
-      let myResponse = await axios.post(
-        `${backEndUrl}/api/comment/delete/${id}`,
-        {}, // empty body
-        {
-          headers: {
-            Authorization: token,
-            "ngrok-skip-browser-warning": "true",
-          },
-        },
-      );
-
-      console.log(myResponse.data);
-
-      if (myResponse.data.success) {
-        toast.success(myResponse.data.message);
-      } else {
-        toast.error(myResponse.data.message);
-      }
-
-      await fetchComments();
-    } catch (error) {
-      toast.error(error.message);
-    }
-  };
+  }, [backEndUrl, token]);
 
   useEffect(() => {
     fetchComments();
-  }, []);
+  }, [fetchComments]);
+
+  const changeComment = async (path, id, body) => {
+    setBusyId(id);
+    try {
+      const res = await axios.post(`${backEndUrl}/api/comment/${path}`, body, {
+        headers: { Authorization: token, "ngrok-skip-browser-warning": "true" },
+      });
+      if (!res.data.success) throw new Error(res.data.message);
+      toast.success(res.data.message);
+      await Promise.all([fetchComments(), refreshWaiting()]);
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const deleteComment = (comment) => {
+    if (window.confirm(`Delete the comment by ${comment.name}? You can't undo this.`)) {
+      changeComment(`delete/${comment._id}`, comment._id, {});
+    }
+  };
+
+  const filter = commentFilters.find((f) => f.name === filterName);
+  const shownComments = comments.filter(filter.matches);
+
   return (
-    <div className="w-full mt-10 pb-10">
-      <div className="flex items-center justify-between w-[95%]   lg:w-[88%]  xl:w-[70%] gap-2.5 mt-7 mb-4 text-left px-3">
-        <span className="font-medium">Comments</span>
-        <div className="flex gap-4">
-          <button
-            onClick={() => setFilter("Approved")}
-            className={`shadow-custom-sm border border-full px-4 py-1.5 cursor-pointer text-xs rounded-full ${
-              filter === "Approved" ? "text-primary" : "text-gray-700"
-            }`}
-          >
-            Approved
-          </button>
-          <button
-            onClick={() => setFilter("Not Approved")}
-            className={`shadow-custom-sm border border-full px-4 py-1.5 cursor-pointer text-xs rounded-full ${
-              filter === "Not Approved" ? "text-primary" : "text-gray-700"
-            }`}
-          >
-            Not Approved
-          </button>
-        </div>
-      </div>
-      <CommentsTable
-        comments={comments}
-        approveComment={approveComment}
-        deleteComment={deleteComment}
-        filter={filter}
-      />
-    </div>
+    <>
+      <AdminHeader title="Comments">
+        <FilterTabs
+          label="Filter comments"
+          filters={commentFilters}
+          items={comments}
+          showCounts={status === "ready"}
+          active={filterName}
+          onChange={setFilterName}
+        />
+      </AdminHeader>
+
+      {status === "loading" && <LoadingRows />}
+      {status === "failed" && (
+        <LoadFailed
+          what="comments"
+          onRetry={() => {
+            setStatus("loading");
+            fetchComments();
+          }}
+        />
+      )}
+      {status === "ready" &&
+        (shownComments.length === 0 ? (
+          <p className="text-lg text-haze">{filter.empty}</p>
+        ) : (
+          <CommentsTable
+            comments={shownComments}
+            busyId={busyId}
+            approveComment={(comment) => changeComment("approve-comment", comment._id, { id: comment._id })}
+            deleteComment={deleteComment}
+          />
+        ))}
+    </>
   );
 };
 

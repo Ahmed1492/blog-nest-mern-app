@@ -2,7 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 
-const Footer = () => {
+const Footer = ({ night = false }) => {
   const links = {
     Company: [
       { label: "About", href: "/about" },
@@ -55,7 +55,7 @@ const Footer = () => {
   ];
 
   return (
-    <footer className="bg-gray-950 text-gray-400">
+    <footer className={night ? "night bg-night text-haze" : "bg-gray-950 text-gray-400"}>
       <div className="max-w-7xl mx-auto px-6 pt-16 pb-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -67,9 +67,9 @@ const Footer = () => {
           {/* Brand */}
           <div className="lg:col-span-2">
             <div className="text-2xl font-extrabold text-white mb-4 tracking-tight">
-              Blog<span className="text-primary">Nest</span>
+              Blog<span className={night ? "text-marquee" : "text-primary"}>Nest</span>
             </div>
-            <p className="text-sm leading-relaxed text-gray-500 max-w-xs mb-6">
+            <p className={`text-sm leading-relaxed max-w-xs mb-6 ${night ? "text-haze" : "text-gray-500"}`}>
               A modern blogging platform for curious minds. Discover stories on tech, lifestyle, finance, and more.
             </p>
             {/* Socials */}
@@ -79,7 +79,11 @@ const Footer = () => {
                   key={s.label}
                   href={s.href}
                   aria-label={s.label}
-                  className="w-9 h-9 rounded-lg bg-gray-800 hover:bg-primary text-gray-400 hover:text-white flex items-center justify-center transition-all duration-200"
+                  className={`w-9 h-9 flex items-center justify-center transition-all duration-200 ${
+                    night
+                      ? "border border-night-line text-mist hover:bg-marquee hover:text-night"
+                      : "rounded-lg bg-gray-800 hover:bg-primary text-gray-400 hover:text-white"
+                  }`}
                 >
                   {s.icon}
                 </a>
@@ -90,7 +94,7 @@ const Footer = () => {
           {/* Links */}
           {Object.entries(links).map(([section, items]) => (
             <div key={section}>
-              <h3 className="text-xs font-semibold text-gray-300 uppercase tracking-widest mb-4">
+              <h3 className={night ? "text-base font-semibold text-mist mb-4" : "text-xs font-semibold text-gray-300 uppercase tracking-widest mb-4"}>
                 {section}
               </h3>
               <ul className="space-y-2.5">
@@ -98,7 +102,7 @@ const Footer = () => {
                   <li key={item.label}>
                     <Link
                       to={item.href}
-                      className="text-sm text-gray-500 hover:text-white transition-colors duration-200"
+                      className={`text-sm transition-colors duration-200 ${night ? "text-haze hover:text-marquee" : "text-gray-500 hover:text-white"}`}
                     >
                       {item.label}
                     </Link>
@@ -110,7 +114,7 @@ const Footer = () => {
         </motion.div>
 
         {/* Bottom bar */}
-        <div className="pt-8 border-t border-gray-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-600">
+        <div className={`pt-8 border-t flex flex-col sm:flex-row items-center justify-between gap-3 text-xs ${night ? "border-night-line/50 text-haze" : "border-gray-800 text-gray-600"}`}>
           <p>© {new Date().getFullYear()} BlogNest by Ahmed Mohamed. All rights reserved.</p>
           <div className="flex gap-5">
             <Link to="#" className="hover:text-gray-300 transition-colors">Privacy</Link>

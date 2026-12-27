@@ -25,7 +25,18 @@
     <meta property="twitter:image" content="/og-image.png" />
     
     <!-- Theme Color -->
-    <meta name="theme-color" content="#5044e5" />
+    <meta name="theme-color" content="#0e1417" />
+
+    <!-- Set the theme before first paint so the page doesn't flash the wrong mode -->
+    <script>
+      (function () {
+        var saved = null;
+        try { saved = localStorage.getItem("blog-nest-theme"); } catch (e) {}
+        var prefersLight = window.matchMedia("(prefers-color-scheme: light)").matches;
+        document.documentElement.dataset.theme =
+          saved === "light" || saved === "dark" ? saved : prefersLight ? "light" : "dark";
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
