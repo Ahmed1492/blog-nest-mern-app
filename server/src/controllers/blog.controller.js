@@ -92,6 +92,33 @@ export const getBlogById = async (req, res) => {
 
 
 
+// Changes only the fields that are sent. The old image stays unless a new one is uploaded.
+export const updateBlog = async (req, res) => {
+  try {
+    await connectDB();
+    const { id, ...sent } = JSON.parse(req.body.blog);
+
+    const changes = {};
+    for (const field of ["title", "subTitle", "description", "category"]) {
+      if (sent[field] === undefined) continue;
+      if (typeof sent[field] !== "string" || !sent[field].trim()) {
+        return res.json({ success: false, message: `${field} can't be empty` });
+      }
+      changes[field] = sent[field];
+    }
+    if (typeof sent.isPublished === "boolean") changes.isPublished = sent.isPublished;
+    if (req.file) changes.image = req.file.path;
+
+    const blog = await Blog.findByIdAndUpdate(id, { $set: changes }, { new: true, runValidators: true });
+    if (!blog) return res.json({ success: false, message: "Blog not found" });
+
+    return res.json({ success: true, message: "Blog saved!", blog });
+  } catch (error) {
+    console.log(error);
+    return res.json({ success: false, message: error.message });
+  }
+};
+
 export const deleteBlogById = async (req, res) => {
   try {
     await connectDB();

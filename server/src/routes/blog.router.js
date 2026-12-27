@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { createBlog, getBlogs, getBlogById, deleteBlogById, togglePublish, getBlogsAdmin, generateContent } from "../controllers/blog.controller.js";
+import { createBlog, updateBlog, getBlogs, getBlogById, deleteBlogById, togglePublish, getBlogsAdmin, generateContent } from "../controllers/blog.controller.js";
 import isAuth from "../middleware/auth.js";
 import upload from "../middleware/multer.js";
 
@@ -7,6 +7,9 @@ const router = Router();
 
 // create blog
 router.post('/create-blog', upload.single('image'), isAuth, createBlog);
+
+// update blog (checks the login before the image is uploaded)
+router.post('/update-blog', isAuth, upload.single('image'), updateBlog);
 
 // list all blogs (is published = true)
 router.get('/', getBlogs);
