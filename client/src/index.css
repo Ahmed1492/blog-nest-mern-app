@@ -1,8 +1,188 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700..900&family=Figtree:wght@400..700&display=swap");
 @import "tailwindcss";
+
+@theme {
+  --color-night: #0e1417;
+  --color-night-line: #6d7f80;
+  --color-night-panel: #182125;
+  --color-mist: #f2f5f4;
+  --color-haze: #b4c0c0;
+  --color-marquee: #ffd23f;
+
+  /* Switchable colors. These are the dark values; ".surface" areas change in light mode. */
+  --color-page: #0e1417;
+  --color-ink: #f2f5f4;
+  --color-soft: #b4c0c0;
+  --color-accent: #ffd23f;
+}
+
+/* "lit:" applies inside a .surface area while the site is in light mode. */
+@custom-variant lit (&:where([data-theme="light"] .surface, [data-theme="light"] .surface *));
 
 * {
   font-family: "Inter", sans-serif;
+}
+
+/* ── Night theme (public pages) ── */
+.night,
+.night * {
+  font-family: "Figtree", sans-serif;
+}
+.night .night-display {
+  font-family: "Big Shoulders Display", sans-serif;
+}
+.night :focus-visible {
+  outline: 3px solid #ffd23f;
+  outline-offset: 3px;
+}
+[data-theme="light"] .night .surface :focus-visible,
+.night .on-marquee :focus-visible {
+  outline-color: #0e1417;
+}
+
+.night {
+  color-scheme: dark;
+}
+.surface {
+  background-color: var(--color-page);
+  color: var(--color-ink);
+}
+[data-theme="light"] .surface {
+  --color-page: #f2f5f4;
+  --color-ink: #0e1417;
+  --color-soft: #4c5a5c;
+  --color-accent: #0e1417;
+  color-scheme: light;
+}
+
+/* ── Blog editor (admin) ── */
+.night-editor :is(.ql-toolbar, .ql-container).ql-snow {
+  border-color: #6d7f80;
+}
+.night-editor .ql-toolbar.ql-snow {
+  background: #182125;
+}
+.night-editor .ql-editor {
+  min-height: 22rem;
+  font-size: 1.0625rem;
+  line-height: 1.7;
+}
+.night-editor .ql-snow :is(.ql-picker, .ql-picker-label, .ql-tooltip) {
+  color: #f2f5f4;
+}
+.night-editor .ql-snow .ql-stroke {
+  stroke: #f2f5f4;
+}
+.night-editor .ql-snow .ql-fill {
+  fill: #f2f5f4;
+}
+.night-editor .ql-snow :is(button:hover, button:focus-visible, .ql-active, .ql-picker-label:hover, .ql-picker-item:hover) {
+  color: #ffd23f;
+}
+.night-editor .ql-snow :is(button:hover, button:focus-visible, .ql-active, .ql-picker-label:hover) .ql-stroke {
+  stroke: #ffd23f;
+}
+.night-editor .ql-snow :is(button:hover, button:focus-visible, .ql-active, .ql-picker-label:hover) .ql-fill {
+  fill: #ffd23f;
+}
+.night-editor .ql-snow :is(.ql-picker-options, .ql-tooltip) {
+  background: #182125;
+  border-color: #6d7f80;
+  box-shadow: none;
+}
+.night-editor .ql-snow .ql-tooltip input[type="text"] {
+  background: #0e1417;
+  border-color: #6d7f80;
+  color: #f2f5f4;
+}
+.night-editor .ql-snow :is(a, .ql-tooltip a) {
+  color: #ffd23f;
+}
+
+/* ── Article body ── */
+.article-text {
+  font-size: 1.1875rem;
+  line-height: 1.7;
+  overflow-wrap: break-word;
+}
+.article-text > :first-child {
+  margin-top: 0;
+}
+.article-text p {
+  margin-bottom: 1.25rem;
+}
+.night .article-text :is(h1, h2, h3, h1 *, h2 *, h3 *) {
+  font-family: "Big Shoulders Display", sans-serif;
+}
+.article-text :is(h1, h2, h3) {
+  margin: 3rem 0 0.75rem;
+  line-height: 1.02;
+  font-weight: 800;
+  scroll-margin-top: 6rem;
+}
+.article-text h1 {
+  font-size: 3rem;
+}
+.article-text h2 {
+  font-size: 2.5rem;
+}
+.article-text h3 {
+  font-size: 1.875rem;
+}
+.article-text strong {
+  font-weight: 700;
+}
+.article-text :is(ol, ul) {
+  margin: 0 0 1.25rem 1.5rem;
+}
+.article-text ol {
+  list-style-type: decimal;
+}
+.article-text ul,
+.article-text li[data-list="bullet"] {
+  list-style-type: disc;
+}
+.article-text li {
+  margin-bottom: 0.5rem;
+}
+.article-text a {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.article-text a:hover {
+  background: #ffd23f;
+  color: #0e1417;
+}
+.article-text blockquote {
+  margin: 2rem 0;
+  font-size: 1.5rem;
+  line-height: 1.4;
+  font-weight: 600;
+}
+.article-text img {
+  max-width: 100%;
+  height: auto;
+}
+.night .article-text :is(code, pre) {
+  font-family: ui-monospace, Consolas, monospace;
+}
+.article-text code {
+  background: color-mix(in srgb, currentColor 13%, transparent);
+  padding: 0.15em 0.35em;
+  font-size: 0.875em;
+}
+.article-text pre {
+  background: #1b262b;
+  color: #f2f5f4;
+  padding: 1.25rem;
+  overflow-x: auto;
+  margin: 1.5rem 0;
+}
+.article-text pre code {
+  background: none;
+  padding: 0;
 }
 
 html {

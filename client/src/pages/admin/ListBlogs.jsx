@@ -1,97 +1,38 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
+import { AdminHeader, FilterTabs, LoadFailed, LoadingRows } from "../../components/admin/AdminParts";
 import ListBlogTable from "../../components/admin/ListBlogTable";
-import axios from "axios";
-import { useAppContext } from "../../context/AppContext";
-import toast from "react-hot-toast";
+import { useAdminBlogs } from "../../hooks/useAdminBlogs";
+import { blogFilters } from "../../utils/adminFilters";
 
 const ListBlogs = () => {
-  const [blogs, setBlogs] = useState([]);
-  const { backEndUrl, token } = useAppContext();
-  const fetchBlogs = async () => {
-    try {
-      let myResposne = await axios.get(`${backEndUrl}/api/blog/admin-blogs`, {
-        headers: {
-          "ngrok-skip-browser-warning": "true",
-        },
-      });
+  const { blogs, status, busyId, toggleBlog, deleteBlog, retry } = useAdminBlogs();
+  const [filterName, setFilterName] = useState("All");
 
-      console.log(myResposne.data);
-      if (myResposne.data.success) {
-        setBlogs(myResposne.data.blogs);
-      } else {
-        toast.error(myResposne.data.message);
-      }
-    } catch (error) {
-      toast.error(error.message);
-    }
-  };
+  const filter = blogFilters.find((f) => f.name === filterName);
+  const shownBlogs = blogs.filter(filter.matches);
 
-  const toggleBlog = async (id) => {
-    try {
-      let myResposne = await axios.post(
-        `${backEndUrl}/api/blog/toggle-publish`,
-        {
-          id,
-        },
-        {
-          headers: {
-            Authorization: token,
-            "ngrok-skip-browser-warning": "true",
-          },
-        },
-      );
-      console.log(myResposne.data);
-      if (myResposne.data.success) {
-        toast.success(myResposne.data.message);
-      } else {
-        toast.error(myResposne.data.message);
-      }
-      await fetchBlogs();
-    } catch (error) {
-      toast.error(error.message);
-    }
-  };
-
-  const deleteBlog = async (id) => {
-    try {
-      let myResposne = await axios.post(
-        `${backEndUrl}/api/blog/delete-blog`,
-        {
-          id,
-        },
-        {
-          headers: {
-            Authorization: token,
-            "ngrok-skip-browser-warning": "true",
-          },
-        },
-      );
-      console.log(myResposne.data);
-      if (myResposne.data.success) {
-        toast.success(myResposne.data.message);
-      } else {
-        toast.error(myResposne.data.message);
-      }
-      await fetchBlogs();
-    } catch (error) {
-      toast.error(error.message);
-    }
-  };
-
-  useEffect(() => {
-    fetchBlogs();
-  }, []);
   return (
-    <div className="mt-10 w-full">
-      <div className="flex items-center gap-2.5 my-7 text-left">
-        <span className="font-medium">All Blogs</span>
-      </div>
-      <ListBlogTable
-        toggleBlog={toggleBlog}
-        deleteBlog={deleteBlog}
-        blogs={blogs}
-      />
-    </div>
+    <>
+      <AdminHeader title="Blogs list">
+        <FilterTabs
+          label="Filter blogs"
+          filters={blogFilters}
+          items={blogs}
+          showCounts={status === "ready"}
+          active={filterName}
+          onChange={setFilterName}
+        />
+      </AdminHeader>
+
+      {status === "loading" && <LoadingRows />}
+      {status === "failed" && <LoadFailed what="blogs" onRetry={retry} />}
+      {status === "ready" &&
+        (shownBlogs.length === 0 ? (
+          <p className="text-lg text-haze">{filter.empty}</p>
+        ) : (
+          <ListBlogTable blogs={shownBlogs} busyId={busyId} toggleBlog={toggleBlog} deleteBlog={deleteBlog} />
+        ))}
+    </>
   );
 };
 

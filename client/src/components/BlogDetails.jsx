@@ -1,117 +1,120 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
+import toast from "react-hot-toast";
+import { prepareArticle } from "../utils/article";
+import { plainExcerpt } from "../utils/text";
 
-const BlogDetails = ({ blog }) => {
-  if (!blog) return null;
+const shareButton =
+  "inline-flex items-center h-12 px-5 border border-night-line text-base font-semibold cursor-pointer hover:bg-ink hover:text-page transition-colors";
 
-  const categoryColors = {
-    Technology: 'bg-blue-50 text-blue-600 border-blue-100',
-    Startup:    'bg-orange-50 text-orange-600 border-orange-100',
-    Lifestyle:  'bg-green-50 text-green-600 border-green-100',
-    Finance:    'bg-yellow-50 text-yellow-700 border-yellow-100',
+const ShareLinks = ({ title }) => {
+  const url = window.location.origin + window.location.pathname;
+  const encodedUrl = encodeURIComponent(url);
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success("Link copied");
+    } catch {
+      toast.error("Couldn't copy the link. Copy it from the address bar instead.");
+    }
   };
-  const categoryStyle = categoryColors[blog.category] || 'bg-primary/8 text-primary border-primary/15';
-
-  const readTime = Math.max(1, Math.ceil((blog.description?.replace(/<[^>]*>/g, '').length || 0) / 1000));
 
   return (
-    <article className="max-w-3xl mx-auto px-4 py-12">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6 }}
+    <div className="mt-12 pt-6 border-t border-night-line/50 flex flex-wrap items-center gap-3">
+      <span className="font-semibold mr-2">Share this article</span>
+      <a
+        className={shareButton}
+        href={`https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodeURIComponent(title)}`}
+        target="_blank"
+        rel="noopener noreferrer"
       >
-        {/* Back link */}
-        <Link
-          to="/"
-          className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-primary transition-colors mb-8 group"
-        >
-          <svg className="w-4 h-4 group-hover:-translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+        X
+      </a>
+      <a
+        className={shareButton}
+        href={`https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Facebook
+      </a>
+      <button type="button" className={shareButton} onClick={copyLink}>
+        Copy link
+      </button>
+    </div>
+  );
+};
+
+const BlogDetails = ({ blog, children }) => {
+  const { html, sections } = useMemo(() => prepareArticle(blog), [blog]);
+
+  const readTime = Math.max(1, Math.ceil((blog.description?.replace(/<[^>]*>/g, "").length || 0) / 1000));
+  const published = new Date(blog.createdAt || blog.date).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+
+  return (
+    <>
+      <header className={`max-w-7xl mx-auto px-6 pt-7 ${blog.image ? "pb-36 sm:pb-52 lg:pb-72" : "pb-14"}`}>
+        <Link to="/" className="inline-flex items-center gap-2.5 py-3 text-[17px] font-semibold hover:text-marquee transition-colors">
+          <svg aria-hidden="true" className="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+            <path d="M20 12H4M11 5l-7 7 7 7" />
           </svg>
-          Back to all articles
+          All articles
         </Link>
-
-        {/* Category */}
-        <span className={`inline-block py-1 px-3 text-xs font-semibold rounded-full border mb-5 ${categoryStyle}`}>
-          {blog.category}
-        </span>
-
-        {/* Title */}
-        <h1 className="text-3xl md:text-4xl lg:text-5xl font-extrabold text-gray-900 mb-5 leading-tight tracking-tight">
-          {blog.title}
-        </h1>
-
-        {/* Subtitle */}
-        {blog.subTitle && (
-          <p className="text-xl text-gray-500 mb-7 leading-relaxed font-light">
-            {blog.subTitle}
-          </p>
-        )}
-
-        {/* Meta */}
-        <div className="flex flex-wrap items-center gap-4 text-sm text-gray-400 mb-10 pb-8 border-b border-gray-100">
-          <div className="flex items-center gap-1.5">
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-            {new Date(blog.createdAt || blog.date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
-          </div>
-          <span className="w-1 h-1 rounded-full bg-gray-300" />
-          <div className="flex items-center gap-1.5">
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            {readTime} min read
+        <div className="mt-5 flex flex-col lg:flex-row lg:items-end justify-between gap-x-12 gap-y-6">
+          <h1 className="night-display flex-1 min-w-0 text-[clamp(3rem,7.6vw,6.125rem)] leading-[0.9] font-black text-balance break-words">
+            {blog.title}
+          </h1>
+          <div className="lg:w-64 shrink-0 text-lg leading-normal">
+            <p className="font-semibold text-marquee">{blog.category}</p>
+            {blog.subTitle && <p className="mt-1">{plainExcerpt(blog.subTitle, 200)}</p>}
+            <p className="mt-1 text-haze">
+              {published}, {readTime} min read
+            </p>
           </div>
         </div>
+      </header>
 
-        {/* Featured Image */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.98 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.6, delay: 0.2 }}
-          className="relative w-full aspect-video mb-10 rounded-2xl overflow-hidden shadow-card"
-        >
-          <img
-            src={blog.image}
-            alt={blog.title}
-            className="w-full h-full object-cover"
-          />
-        </motion.div>
-
-        {/* Content */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.6, delay: 0.3 }}
-          className="rich-text"
-          dangerouslySetInnerHTML={{ __html: blog.description }}
-        />
-
-        {/* Tags */}
-        <div className="mt-12 pt-8 border-t border-gray-100 flex items-center gap-3">
-          <span className="text-sm font-medium text-gray-500">Tagged in:</span>
-          <span className={`px-3 py-1 text-xs font-semibold rounded-full border ${categoryStyle}`}>
-            {blog.category}
-          </span>
+      <div className="surface flow-root">
+        <div className="max-w-7xl mx-auto px-6 pb-18">
+          {blog.image && (
+            <img
+              src={blog.image}
+              alt=""
+              className="relative w-full aspect-video lg:aspect-[2/1] object-cover -mt-26 sm:-mt-42 lg:-mt-62"
+            />
+          )}
+          <div className="pt-12 lg:pt-16 flex flex-col lg:flex-row items-start gap-x-20 gap-y-10">
+            {sections.length > 0 && (
+              <nav
+                aria-label="In this article"
+                className="w-full lg:w-60 shrink-0 lg:sticky lg:top-24 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto text-[17px] leading-snug"
+              >
+                <p className="mb-2 font-bold">In this article</p>
+                <ul>
+                  {sections.map((section) => (
+                    <li key={section.id} className="border-t border-night-line/50">
+                      <a href={`#${section.id}`} className="block py-3 hover:underline underline-offset-4">
+                        {section.text}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            )}
+            <article className={`w-full min-w-0 max-w-[45rem] ${sections.length > 0 ? "" : "mx-auto"}`}>
+              <div className="article-text" dangerouslySetInnerHTML={{ __html: html }} />
+              <ShareLinks title={blog.title} />
+            </article>
+          </div>
+          <div className="mt-18 pt-16 border-t border-night-line/50">{children}</div>
         </div>
-
-        {/* Share */}
-        <div className="mt-6 flex items-center gap-3">
-          <span className="text-sm font-medium text-gray-500">Share:</span>
-          {['Twitter', 'Facebook', 'Copy link'].map((platform) => (
-            <button
-              key={platform}
-              className="text-xs px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-primary hover:text-white text-gray-600 transition-all duration-200"
-            >
-              {platform}
-            </button>
-          ))}
-        </div>
-      </motion.div>
-    </article>
+      </div>
+    </>
   );
 };
 

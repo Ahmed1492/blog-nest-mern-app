@@ -1,151 +1,95 @@
-import React, { useState, useEffect } from "react";
-import BlogCard from "./BlogCard";
-import { motion, AnimatePresence } from "framer-motion";
-import { useAppContext } from "../context/AppContext";
-import { BlogListSkeleton } from "./Loader";
+import React, { useEffect, useRef } from "react";
+import { useSearchParams } from "react-router-dom";
+import PosterCard from "./PosterCard";
 
-const BlogList = () => {
-  const filters = ["All", "Technology", "Startup", "Lifestyle", "Finance"];
-  const [currentFilter, setCurrentFilter] = useState("All");
-  const [isLoading, setIsLoading] = useState(true);
+const FILTERS = ["All", "Technology", "Startup", "Lifestyle", "Finance"];
 
-  const { blogs, input } = useAppContext();
+// Each block of six articles is a row of four posters, then two wide stills.
+const POSTERS_PER_BLOCK = 4;
+const BLOCK_SIZE = 6;
 
-  useEffect(() => {
-    // Simulate loading state
-    if (blogs.length > 0) {
-      setIsLoading(false);
-    }
-  }, [blogs]);
-
-  const filterBlogs = () => {
-    let filtered = blogs;
-
-    if (input !== "") {
-      filtered = filtered.filter(
-        (blog) =>
-          blog.title.toLowerCase().includes(input.toLowerCase()) ||
-          blog.category.toLowerCase().includes(input.toLowerCase())
-      );
-    }
-
-    if (currentFilter !== "All") {
-      filtered = filtered.filter((blog) => blog.category === currentFilter);
-    }
-
-    return filtered;
-  };
-
-  const filtered = filterBlogs();
-
-  if (isLoading) {
-    return (
-      <section className="py-20 px-4 bg-gradient-to-b from-white to-gray-50/50">
-        <div className="max-w-7xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="text-center mb-12"
-          >
-            <div className="section-divider" />
-            <h2 className="text-4xl font-bold text-gray-900 mb-3">
-              Latest <span className="gradient-text">Articles</span>
-            </h2>
-            <p className="text-gray-500 text-base max-w-2xl mx-auto">
-              Loading amazing content for you...
-            </p>
-          </motion.div>
-          <BlogListSkeleton />
-        </div>
-      </section>
-    );
+const toBlocks = (blogs) => {
+  const blocks = [];
+  for (let i = 0; i < blogs.length; i += BLOCK_SIZE) {
+    blocks.push(blogs.slice(i, i + BLOCK_SIZE));
   }
+  return blocks;
+};
+
+const BlogList = ({ blogs, featuredId, isLoading }) => {
+  const sectionRef = useRef(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requested = searchParams.get("category");
+  const category = FILTERS.includes(requested) ? requested : "All";
+
+  // Footer category links change the URL from far below, so bring the list into view.
+  useEffect(() => {
+    if (category === "All" || !sectionRef.current) return;
+    const { top } = sectionRef.current.getBoundingClientRect();
+    if (top < 0 || top > window.innerHeight) sectionRef.current.scrollIntoView();
+  }, [category]);
+
+  const selectCategory = (name) =>
+    setSearchParams(name === "All" ? {} : { category: name }, { replace: true, preventScrollReset: true });
+
+  // The featured article is already in the hero, so only repeat it inside its category.
+  const visible =
+    category === "All"
+      ? blogs.filter((blog) => blog._id !== featuredId)
+      : blogs.filter((blog) => blog.category === category);
 
   return (
-    <section className="py-20 px-4 bg-gradient-to-b from-white to-gray-50/50">
-      <div className="max-w-7xl mx-auto">
-        {/* Section header */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
-          className="text-center mb-12"
-        >
-          <div className="section-divider" />
-          <h2 className="text-4xl font-bold text-gray-900 mb-3">
-            Latest <span className="gradient-text">Articles</span>
-          </h2>
-          <p className="text-gray-500 text-base max-w-2xl mx-auto">
-            Explore our most recent posts across all categories
-          </p>
-        </motion.div>
-
-        {/* Filter pills */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.4, delay: 0.1 }}
-          className="flex items-center justify-center gap-2 flex-wrap mb-12"
-        >
-          {filters.map((filter) => (
+    <section ref={sectionRef} className="surface scroll-mt-16">
+      <div className="max-w-7xl mx-auto px-6 pt-14 pb-16">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2 mb-5">
+        <h2 className="night-display text-5xl font-extrabold leading-none">Now showing</h2>
+        <div role="group" aria-label="Filter by category" className="flex flex-wrap gap-x-6 lit:gap-x-1">
+          {FILTERS.map((name) => (
             <button
-              key={filter}
-              onClick={() => setCurrentFilter(filter)}
-              className={`relative px-5 py-2 text-sm font-medium rounded-full transition-all duration-200 ${
-                currentFilter === filter
-                  ? "text-white bg-primary shadow-sm shadow-primary/30"
-                  : "text-gray-600 bg-white border border-gray-200 hover:border-primary/30 hover:text-primary"
+              key={name}
+              type="button"
+              aria-pressed={category === name}
+              onClick={() => selectCategory(name)}
+              className={`py-2.5 lit:px-2.5 text-[17px] font-semibold cursor-pointer border-b-2 transition-colors ${
+                category === name ? "text-accent border-marquee lit:bg-marquee" : "border-transparent hover:text-accent lit:hover:border-marquee"
               }`}
             >
-              {filter}
+              {name}
             </button>
           ))}
-        </motion.div>
+        </div>
+      </div>
 
-        {/* Blog grid */}
-        <AnimatePresence mode="wait">
-          {filtered.length === 0 ? (
-            <motion.div
-              key="empty"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="text-center py-24"
-            >
-              <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-gray-100 flex items-center justify-center">
-                <svg className="w-10 h-10 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
+      {isLoading ? (
+        <div aria-busy="true" aria-label="Loading articles" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 motion-safe:animate-pulse">
+          {Array.from({ length: POSTERS_PER_BLOCK }).map((_, i) => (
+            <div key={i} className="aspect-[3/4] bg-ink/10" />
+          ))}
+        </div>
+      ) : visible.length === 0 ? (
+        <p className="py-16 text-xl text-soft">
+          {category === "All" ? "No articles to show right now." : `No ${category} articles yet. Try another category.`}
+        </p>
+      ) : (
+        <div className="space-y-14">
+          {toBlocks(visible).map((block) => (
+            <div key={block[0]._id} className="space-y-14">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-8">
+                {block.slice(0, POSTERS_PER_BLOCK).map((blog) => (
+                  <PosterCard key={blog._id} blog={blog} />
+                ))}
               </div>
-              <p className="text-lg font-medium text-gray-700 mb-1">No blogs found</p>
-              <p className="text-sm text-gray-400">Try a different search or category</p>
-            </motion.div>
-          ) : (
-            <motion.div
-              key={currentFilter + input}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.3 }}
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
-            >
-              {filtered.map((blog, index) => (
-                <motion.div
-                  key={blog._id}
-                  initial={{ opacity: 0, y: 30 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: "-50px" }}
-                  transition={{ duration: 0.4, delay: index * 0.05 }}
-                >
-                  <BlogCard blog={blog} />
-                </motion.div>
-              ))}
-            </motion.div>
-          )}
-        </AnimatePresence>
+              {block.length > POSTERS_PER_BLOCK && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-8">
+                  {block.slice(POSTERS_PER_BLOCK).map((blog) => (
+                    <PosterCard key={blog._id} blog={blog} wide />
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
       </div>
     </section>
   );

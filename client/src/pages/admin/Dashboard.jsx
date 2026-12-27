@@ -1,348 +1,112 @@
-import React, { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
-import axios from "axios";
-import toast from "react-hot-toast";
-import { useAppContext } from "../../context/AppContext";
+import React, { useState } from "react";
+import { Link, useOutletContext } from "react-router-dom";
+import { AdminHeader, BlogStatus, DeleteButton, FilterTabs, LoadFailed, PublishButton } from "../../components/admin/AdminParts";
+import { useAdminBlogs } from "../../hooks/useAdminBlogs";
+import { blogFilters } from "../../utils/adminFilters";
+import { formatDate } from "../../utils/text";
 
-const formatDate = (iso) =>
-  new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-
-const categoryColors = {
-  Technology: "bg-blue-50 text-blue-600",
-  Startup:    "bg-orange-50 text-orange-600",
-  Lifestyle:  "bg-green-50 text-green-600",
-  Finance:    "bg-yellow-50 text-yellow-700",
-};
+const AdminCard = ({ blog, busy, onToggle, onDelete }) => (
+  <li className="flex flex-col">
+    <Link
+      to={`/admin/blog/${blog._id}`}
+      tabIndex={-1}
+      aria-hidden="true"
+      className="block aspect-[16/10] overflow-hidden bg-night-panel"
+    >
+      <img
+        src={blog.image}
+        alt=""
+        loading="lazy"
+        className="w-full h-full object-cover motion-safe:transition-transform duration-500 motion-safe:hover:scale-105"
+      />
+    </Link>
+    <div className="flex items-center justify-between gap-3 mt-3.5 min-h-7 text-base text-haze">
+      <span>
+        {blog.category}, {formatDate(blog.createdAt)}
+      </span>
+      <BlogStatus isPublished={blog.isPublished} />
+    </div>
+    <h2 className="mt-1.5 mb-4 text-xl leading-snug font-semibold wrap-anywhere">
+      <Link to={`/admin/blog/${blog._id}`} className="hover:text-marquee transition-colors">
+        {blog.title}
+      </Link>
+    </h2>
+    <div className="flex gap-2.5 mt-auto">
+      <PublishButton blog={blog} disabled={busy} onClick={onToggle} className="flex-1" />
+      <DeleteButton label={`Delete ${blog.title}`} disabled={busy} onClick={onDelete} />
+    </div>
+  </li>
+);
 
 const Dashboard = () => {
-  const { backEndUrl, token } = useAppContext();
-  const [data, setData] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const { waitingCount } = useOutletContext();
+  const { blogs, status, busyId, toggleBlog, deleteBlog, retry } = useAdminBlogs();
+  const [filterName, setFilterName] = useState("All");
 
-  const fetchDashboard = async () => {
-    try {
-      const res = await axios.get(`${backEndUrl}/api/admin/dashboard-data`, {
-        headers: { Authorization: token, "ngrok-skip-browser-warning": "true" },
-      });
-      if (res.data.success) setData(res.data.dashboardData);
-      else toast.error(res.data.message);
-    } catch (err) {
-      toast.error(err.message);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const toggleBlog = async (id) => {
-    try {
-      const res = await axios.post(
-        `${backEndUrl}/api/blog/toggle-publish`, { id },
-        { headers: { Authorization: token, "ngrok-skip-browser-warning": "true" } }
-      );
-      if (res.data.success) { toast.success(res.data.message); fetchDashboard(); }
-      else toast.error(res.data.message);
-    } catch (err) { toast.error(err.message); }
-  };
-
-  const deleteBlog = async (id) => {
-    try {
-      const res = await axios.post(
-        `${backEndUrl}/api/blog/delete-blog`, { id },
-        { headers: { Authorization: token, "ngrok-skip-browser-warning": "true" } }
-      );
-      if (res.data.success) { toast.success(res.data.message); fetchDashboard(); }
-      else toast.error(res.data.message);
-    } catch (err) { toast.error(err.message); }
-  };
-
-  useEffect(() => { fetchDashboard(); }, []);
-
-  const stats = [
-    {
-      label: "Total Blogs",
-      value: data?.blogs,
-      change: "+2 this week",
-      gradient: "from-blue-500 to-indigo-500",
-      bg: "bg-blue-50",
-      text: "text-blue-600",
-      icon: (
-        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8}
-            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-        </svg>
-      ),
-    },
-    {
-      label: "Comments",
-      value: data?.comments,
-      change: "Awaiting review",
-      gradient: "from-emerald-500 to-teal-500",
-      bg: "bg-emerald-50",
-      text: "text-emerald-600",
-      icon: (
-        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8}
-            d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-        </svg>
-      ),
-    },
-    {
-      label: "Drafts",
-      value: data?.draftBlogs,
-      change: "Unpublished",
-      gradient: "from-orange-400 to-amber-500",
-      bg: "bg-orange-50",
-      text: "text-orange-500",
-      icon: (
-        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8}
-            d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-        </svg>
-      ),
-    },
-  ];
-
-  const actions = [
-    {
-      label: "Write New Blog",
-      href: "/admin/add-blog",
-      icon: (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-        </svg>
-      ),
-      primary: true,
-    },
-    {
-      label: "Manage Blogs",
-      href: "/admin/list-blogs",
-      icon: (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-            d="M4 6h16M4 10h16M4 14h16M4 18h16" />
-        </svg>
-      ),
-    },
-    {
-      label: "Review Comments",
-      href: "/admin/comments",
-      icon: (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-        </svg>
-      ),
-    },
-  ];
+  const filter = blogFilters.find((f) => f.name === filterName);
+  const shownBlogs = blogs.filter(filter.matches);
 
   return (
-    <div className="max-w-6xl space-y-8">
-      {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-        className="flex items-center justify-between"
-      >
-        <div>
-          <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">Dashboard</h1>
-          <p className="text-gray-400 text-sm mt-1">
-            {new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
-          </p>
-        </div>
-        <Link
-          to="/admin/add-blog"
-          className="hidden sm:flex items-center gap-2 bg-primary hover:bg-primary/90 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-all shadow-sm shadow-primary/25 hover:-translate-y-0.5"
-        >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
-          </svg>
-          New Blog
-        </Link>
-      </motion.div>
+    <>
+      <AdminHeader title="Your blogs">
+        <FilterTabs
+          label="Filter blogs"
+          filters={blogFilters}
+          items={blogs}
+          showCounts={status === "ready"}
+          active={filterName}
+          onChange={setFilterName}
+        />
+      </AdminHeader>
 
-      {/* Stat Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-        {stats.map((s, i) => (
-          <motion.div
-            key={i}
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: i * 0.08 }}
-            className="relative bg-white rounded-2xl border border-gray-100 shadow-card overflow-hidden group hover:shadow-card-hover hover:-translate-y-1 transition-all duration-300"
-          >
-            <div className={`h-1 w-full bg-gradient-to-r ${s.gradient}`} />
-            <div className="p-6">
-              <div className="flex items-start justify-between mb-4">
-                <div className={`w-11 h-11 rounded-xl ${s.bg} ${s.text} flex items-center justify-center`}>
-                  {s.icon}
-                </div>
-                <div className="flex items-end gap-0.5 h-8">
-                  {[3,5,4,6,5,7,6].map((h, j) => (
-                    <div
-                      key={j}
-                      style={{ height: `${h * 4}px` }}
-                      className={`w-1 rounded-full bg-gradient-to-t ${s.gradient} opacity-30 group-hover:opacity-60 transition-opacity duration-300`}
-                    />
-                  ))}
-                </div>
-              </div>
-              <p className="text-3xl font-extrabold text-gray-900">{s.value ?? "—"}</p>
-              <p className="text-xs text-gray-400 mt-1">{s.change}</p>
-            </div>
-          </motion.div>
-        ))}
-      </div>
-
-      {/* Quick Actions */}
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, delay: 0.28 }}
-      >
-        <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-widest mb-3">Quick Actions</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {actions.map((a, i) => (
-            <Link
-              key={i}
-              to={a.href}
-              className={`flex items-center gap-3 px-5 py-4 rounded-2xl border text-sm font-medium transition-all duration-200 group ${
-                a.primary
-                  ? "bg-primary border-primary text-white shadow-sm shadow-primary/25 hover:bg-primary/90 hover:-translate-y-0.5"
-                  : "bg-white border-gray-100 text-gray-700 shadow-card hover:border-primary/30 hover:text-primary hover:-translate-y-0.5 hover:shadow-card-hover"
-              }`}
-            >
-              <span className={`${a.primary ? "text-white" : "text-gray-400 group-hover:text-primary"} transition-colors`}>
-                {a.icon}
-              </span>
-              {a.label}
-              <svg className="w-4 h-4 ml-auto opacity-40 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-              </svg>
-            </Link>
-          ))}
-        </div>
-      </motion.div>
-
-      {/* Recent Blogs */}
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, delay: 0.36 }}
-        className="bg-white rounded-2xl border border-gray-100 shadow-card overflow-hidden"
-      >
-        <div className="px-6 py-5 border-b border-gray-100 flex items-center justify-between">
-          <div>
-            <h2 className="font-bold text-gray-900">Recent Blogs</h2>
-            <p className="text-xs text-gray-400 mt-0.5">Latest articles you've published or drafted</p>
-          </div>
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(270px,100%),1fr))] gap-x-5 gap-y-8">
+        <li className="flex">
           <Link
-            to="/admin/list-blogs"
-            className="flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+            to="/admin/add-blog"
+            className="flex-1 flex flex-col justify-between gap-8 min-h-44 p-6 bg-marquee hover:bg-mist text-night transition-colors"
           >
-            View all
-            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
+            <svg aria-hidden="true" className="w-16 h-16 -ml-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M12 4v16M4 12h16" />
             </svg>
+            <span className="night-display text-[2.5rem] leading-none font-black">Write a new blog</span>
           </Link>
-        </div>
+        </li>
+        {status === "loading" &&
+          [0, 1, 2].map((n) => (
+            <li key={n} aria-hidden="true" className="motion-safe:animate-pulse">
+              <div className="aspect-[16/10] bg-night-panel" />
+              <div className="h-5 w-2/3 mt-4 bg-night-panel" />
+              <div className="h-11 mt-14 bg-night-panel" />
+            </li>
+          ))}
+        {shownBlogs.map((blog) => (
+          <AdminCard
+            key={blog._id}
+            blog={blog}
+            busy={busyId === blog._id}
+            onToggle={() => toggleBlog(blog)}
+            onDelete={() => deleteBlog(blog)}
+          />
+        ))}
+      </ul>
 
-        {!data?.recentBlogs?.length ? (
-          <div className="py-20 text-center">
-            <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gray-100 flex items-center justify-center">
-              <svg className="w-8 h-8 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
-                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-            </div>
-            <p className="text-gray-500 font-medium mb-1">No blogs yet</p>
-            <Link to="/admin/add-blog" className="text-sm text-primary hover:underline">
-              Write your first article →
-            </Link>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-gray-50/70 text-xs text-gray-400 uppercase tracking-widest">
-                  <th className="px-6 py-3 text-left font-medium">#</th>
-                  <th className="px-4 py-3 text-left font-medium">Title</th>
-                  <th className="px-4 py-3 text-left font-medium">Category</th>
-                  <th className="px-4 py-3 text-left font-medium">Date</th>
-                  <th className="px-4 py-3 text-left font-medium">Status</th>
-                  <th className="px-4 py-3 text-left font-medium">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-50">
-                {data.recentBlogs.map((blog, i) => (
-                  <motion.tr
-                    key={blog._id}
-                    initial={{ opacity: 0, x: -10 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.3, delay: 0.4 + i * 0.05 }}
-                    className="hover:bg-gray-50/60 transition-colors group"
-                  >
-                    <td className="px-6 py-4">
-                      <span className="w-7 h-7 rounded-lg bg-gray-100 text-gray-500 text-xs font-bold flex items-center justify-center">
-                        {i + 1}
-                      </span>
-                    </td>
-                    <td className="px-4 py-4 max-w-[220px]">
-                      <p className="font-semibold text-gray-800 truncate group-hover:text-primary transition-colors">
-                        {blog.title}
-                      </p>
-                    </td>
-                    <td className="px-4 py-4">
-                      <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${categoryColors[blog.category] ?? "bg-primary/8 text-primary"}`}>
-                        {blog.category}
-                      </span>
-                    </td>
-                    <td className="px-4 py-4 text-gray-400 text-xs whitespace-nowrap">
-                      {formatDate(blog.updatedAt)}
-                    </td>
-                    <td className="px-4 py-4">
-                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
-                        blog.isPublished
-                          ? "bg-green-50 text-green-700"
-                          : "bg-orange-50 text-orange-600"
-                      }`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${blog.isPublished ? "bg-green-500" : "bg-orange-400"}`} />
-                        {blog.isPublished ? "Published" : "Draft"}
-                      </span>
-                    </td>
-                    <td className="px-4 py-4">
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => toggleBlog(blog._id)}
-                          className={`text-xs px-3 py-1.5 rounded-lg font-medium border transition-all ${
-                            blog.isPublished
-                              ? "border-orange-200 text-orange-600 hover:bg-orange-50"
-                              : "border-green-200 text-green-700 hover:bg-green-50"
-                          }`}
-                        >
-                          {blog.isPublished ? "Unpublish" : "Publish"}
-                        </button>
-                        <button
-                          onClick={() => deleteBlog(blog._id)}
-                          className="p-1.5 rounded-lg text-gray-300 hover:text-red-500 hover:bg-red-50 transition-all"
-                          title="Delete"
-                        >
-                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                          </svg>
-                        </button>
-                      </div>
-                    </td>
-                  </motion.tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </motion.div>
-    </div>
+      {status === "failed" && <LoadFailed what="blogs" onRetry={retry} />}
+      {status === "ready" && shownBlogs.length === 0 && <p className="mt-8 text-lg text-haze">{filter.empty}</p>}
+
+      {waitingCount > 0 && (
+        <Link
+          to="/admin/comments"
+          className="group flex flex-wrap items-center justify-between gap-x-6 gap-y-1 mt-10 px-6 py-5 bg-night-panel text-lg"
+        >
+          <span>
+            {waitingCount === 1
+              ? "1 comment is waiting for your review"
+              : `${waitingCount} comments are waiting for your review`}
+          </span>
+          <span className="font-semibold text-marquee group-hover:underline underline-offset-4">Review comments</span>
+        </Link>
+      )}
+    </>
   );
 };
 

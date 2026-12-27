@@ -8,6 +8,7 @@ export const AppProvider = ({ children }) => {
   const [token, setToken] = useState(null);
   const [blogs, setBlogs] = useState([]);
   const [input, setInput] = useState("");
+  const [blogsLoading, setBlogsLoading] = useState(true);
   let backEndUrl = import.meta.env.VITE_BACK_END_URL;
 
   const path = useLocation().pathname;
@@ -30,6 +31,8 @@ export const AppProvider = ({ children }) => {
       }
     } catch (error) {
       toast.error(error.message);
+    } finally {
+      setBlogsLoading(false);
     }
   };
 
@@ -40,6 +43,7 @@ export const AppProvider = ({ children }) => {
     setToken,
     blogs,
     setBlogs,
+    blogsLoading,
     input,
     setInput,
     fetchBlogs,
